@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Guess the Character</title>
+    <title>Gjett figuren</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -343,6 +343,33 @@
         }
 
 
+        #topp-bar {
+            position: sticky;
+            top: 0;
+            z-index: 500;
+            background-color: #f7f9fa;
+            padding: 8px 0;
+        }
+        #mynt-teller, #diamant-teller { display: inline-block; }
+        #diamant-teller {
+            background-color: #E1F5FE;
+            border: 2px solid #29B6F6;
+            color: #0277BD;
+            padding: 6px 14px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 20px;
+        }
+        #mynt-trekk { right: auto; left: 8px; }
+        #status-rad { position: relative; max-width: 340px; min-height: 36px; margin: 0 auto; }
+        #status-melding { padding: 0 46px; }
+        #fjern-feil-knapp { display: none; position: absolute; right: 0; top: 0; padding: 7px 9px; }
+        .bilde-container { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 400px; margin: 0 auto; }
+        .bilde-container img { min-width: 0; flex: 0 1 auto; }
+        .bilde-pil { flex: 0 0 26px; height: 100px; padding: 0; border: none; background-color: rgba(96, 125, 139, 0.45); cursor: pointer; margin-bottom: 15px; }
+        #pil-venstre { clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+        #pil-hoyre { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+        .bilde-pil.laast { opacity: 0.35; }
     </style>
 </head>
 <body>
@@ -350,21 +377,24 @@
         <button id="meny-knapp" style="margin-bottom: 0;" onclick="apneMeny()">☰ Velg nivå</button>
         <div id="mynt-wrapper">
             <div id="mynt-teller">🪙 0</div>
+            <div id="diamant-teller">💎 0</div>
             <div id="mynt-trekk"></div>
         </div>
     </div>
 
 
     <div id="niva-meny">
-        <button id="meny-knapp" onclick="lukkMeny()">✕ Close menu</button>
-        <h2>Levels</h2>
+        <button id="meny-knapp" onclick="lukkMeny()">✕ Lukk meny</button>
+        <h2>Nivåer</h2>
     <div id="niva-grupper-container"></div>
 
     </div>
 
-    <div id="niva-header">Level 1</div>
+    <div id="niva-header">Oppgave 1</div>
         <div class="bilde-container">
+        <button id="pil-venstre" class="bilde-pil" onclick="blaTil(aktivtNiva - 1)" aria-label="Forrige oppgave"></button>
         <img id="oppgave-bilde" src="" alt="Oppgavebilde" onclick="forstorrBilde()">
+        <button id="pil-hoyre" class="bilde-pil" onclick="blaTil(aktivtNiva + 1)" aria-label="Neste oppgave"></button>
     </div>
 
     <div id="bilde-overlay" onclick="lukkForstorretBilde()">
@@ -378,8 +408,11 @@
     <div id="tittel-2" class="svar-tittel">Identity:</div>
     <div id="svar-bokser-2" class="svar-rad"></div>
 
-    <div id="status-melding"></div>
-    <button id="neste-knapp" onclick="nesteNiva()">Next level ➔</button>
+    <div id="status-rad">
+        <div id="status-melding"></div>
+        <button id="fjern-feil-knapp" class="hint-knapp" onclick="fjernAlleFeil()" aria-label="Fjern alle feil">🧹</button>
+    </div>
+    <button id="neste-knapp" onclick="nesteNiva()">Neste oppgave ➔</button>
 
     <div id="bokstav-knapper"></div>
           <div id="hint-bar">
@@ -405,7 +438,7 @@ const oppgaver = [
     { bilde: "Hawkeye_Char_Poster.webp", svar1: "Hawkeye", svar2: "Clint Barton" },
     { bilde: "Ant-Man-Quantumania-Infobox.webp", svar1: "Ant-Man", svar2: "Scott Lang" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/2/21/Winter_Soldier_Infobox.jpg/revision/latest?cb=20261118182807", svar1: "Winter Soldier", svar2: "James Bucky Barnes" },
-    { bilde: "Doctor_Strange_MoM_Profile.webp", svar1: "Doctor", svar2: "Stephen Strange" },
+    { bilde: "Doctor_Strange_MoM_Profile.webp", svar1: "Doctor", svar2: "Stephen Strange", tittel1: "Tittel:" },
     { bilde: "Gamora_AIW_Profile.webp", svar1: "Gamora", svar2: "" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/4/41/Spider-Man_Infobox.jpg/revision/latest?cb=20261016004855", svar1: "Spider-Man", svar2: "Peter Parker" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/b/b5/Loki_Infobox.png/revision/latest?cb=20250203204518", svar1: "Loki Odinson", svar2: "" },
@@ -413,13 +446,13 @@ const oppgaver = [
     { bilde: "Nebula_Vol._3(1).webp", svar1: "Nebula", svar2: "" },
     { bilde: "Wasp_Quantumania.webp", svar1: "Wasp", svar2: "Hope van Dyne" },
     { bilde: "Captain_Marvel_Profile.webp", svar1: "Captain Marvel", svar2: "Carol Danvers" },
-    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/2/2f/Gamora_-_Cosmic_Time_Heist_Infobox.png/revision/latest?cb=20231113213416", svar1: "Gamora", svar2: "Cosmic Time Heist" },
+    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/2/2f/Gamora_-_Cosmic_Time_Heist_Infobox.png/revision/latest?cb=20231113213416", svar1: "Gamora", svar2: "Cosmic Time Heist", tittel2: "Verden:" },
     { bilde: "Mysterio_Infobox.webp", svar1: "Mysterio", svar2: "Quentin Beck" },
     { bilde: "Hawkeye_-_Yelena_Belova.webp", svar1: "Black Widow", svar2: "Yelena Belova" },
     { bilde: "Shang-Chi_Profile.webp", svar1: "Shang-Chi", svar2: "" },
     { bilde: "Sersi_Character_Poster.webp", svar1: "Sersi", svar2: "" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/8/8b/Michelle_Jones_Infobox.jpg/revision/latest?cb=20261014222348", svar1: "Michelle Jones", svar2: "" },
-    { bilde: "Baron_Mordo_-_Earth-838_Infobox.webp", svar1: "Baron", svar2: "Karl Mordo" },
+    { bilde: "Baron_Mordo_-_Earth-838_Infobox.webp", svar1: "Baron", svar2: "Karl Mordo", tittel1: "Tittel:" },
     { bilde: "Gorr_Infobox.webp", svar1: "Gorr the God Butcher", svar2: "" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/9/93/Black_Panther_Infobox.jpg/revision/latest?cb=20261125114659", svar1: "Black Panther", svar2: "Shuri" },
     { bilde: "Hank_Pym_Quantumania.webp", svar1: "Ant-Man", svar2: "Hank Pym" },
@@ -427,16 +460,16 @@ const oppgaver = [
     { bilde: "Monica_Rambeau_Profile.webp", svar1: "Photon", svar2: "Monica Rambeau" },
     { bilde: "Deadpool_Infobox.webp", svar1: "Deadpool", svar2: "Wade Wilson" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/9/9d/Captain_America_Infobox.jpg/revision/latest?cb=20261124063745", svar1: "Captain America", svar2: "Sam Wilson" },
-    { bilde: "Valentina_Allegra_de_Fontaine_Infobox.webp", svar1: "Contessa", svar2: "Valentina Allegra de Fontaine" },
+    { bilde: "Valentina_Allegra_de_Fontaine_Infobox.webp", svar1: "Contessa", svar2: "Valentina Allegra de Fontaine", tittel1: "Tittel:" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/9/9f/Mister_Fantastic_Infobox.png/revision/latest?cb=20261123172424", svar1: "Mister Fantastic", svar2: "Reed Richards" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/1/1c/Punisher_Infobox.png/revision/latest?cb=20261109132156", svar1: "Punisher", svar2: "Frank Castle" },
-    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/0/07/Doctor_Doom_Infobox.png/revision/latest?cb=20261121011738", svar1: "Doctor", svar2: "Victor von Doom" },
+    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/0/07/Doctor_Doom_Infobox.png/revision/latest?cb=20261121011738", svar1: "Doctor", svar2: "Victor von Doom", tittel1: "Tittel:" },
     { bilde: "Obadiah_Stane.webp", svar1: "Iron Monger", svar2: "Obadiah Stane" },
     { bilde: "Betty_Ross_infobox.webp", svar1: "Betty Ross", svar2: "" },
     { bilde: "Iron_man_2_50.webp", svar1: "Justin Hammer", svar2: "" },
     { bilde: "Odin_Infobox.webp", svar1: "Odin Borson", svar2: "" },
-    { bilde: "Peggy_Carter_Infobox.webp", svar1: "Agent", svar2: "Peggy Carter" },
-    { bilde: "Phil_Coulson_Infobox.webp", svar1: "Agent", svar2: "Phil Coulson" },
+    { bilde: "Peggy_Carter_Infobox.webp", svar1: "Agent", svar2: "Peggy Carter", tittel1: "Tittel:" },
+    { bilde: "Phil_Coulson_Infobox.webp", svar1: "Agent", svar2: "Phil Coulson", tittel1: "Tittel:" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/c/c0/Aldrich_Killian_Infobox.jpeg/revision/latest?cb=20210418203927", svar1: "Mandarin", svar2: "Aldrich Killian" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/b/b1/Malekith-TextlessPoster1.jpg/revision/latest?cb=20231022145132", svar1: "Malekith", svar2: "" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/3/3e/Alexander_Pierce_profile.png/revision/latest?cb=20231022031139", svar1: "Alexander Pierce", svar2: "" },
@@ -469,7 +502,9 @@ const oppgaver = [
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/7/70/Sentry_Infobox.png/revision/latest?cb=20261214220225", svar1: "Sentry", svar2: "Bob Reynolds" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/6/69/Invisible_Woman_Infobox.png/revision/latest?cb=20261202224634", svar1: "Invisible Woman", svar2: "Sue Storm" },
     { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/b/b3/Jean_Grey_Infobox.jpg/revision/latest?cb=20261014221909", svar1: "Jean Grey", svar2: "" },
-    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/2/2a/Thing_Infobox.png/revision/latest?cb=20250716011850", svar1: "Thing", svar2: "Ben Grimm" }
+    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/2/2a/Thing_Infobox.png/revision/latest?cb=20250716011850", svar1: "Thing", svar2: "Ben Grimm" },
+    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/e/ef/Christine_Everhart_Infobox.PNG/revision/latest?cb=20160424212715", svar1: "Christine Everhart", svar2: "" },
+    { bilde: "https://static.wikia.nocookie.net/marvelcinematicuniverse/images/a/a4/Abomination_Infobox.jpg/revision/latest?cb=20231020212349", svar1: "Abomination", svar2: "Emil Blonsky" }
 ];
 
 let aktivtNiva = parseInt(localStorage.getItem("lagretNiva")) || 0;
@@ -487,6 +522,11 @@ var grupper = new Array(
 );
 
 
+let antallDiamanter = parseInt(localStorage.getItem("lagredeDiamanter")) || 0;
+let diamantDatoer = JSON.parse(localStorage.getItem("diamantDatoer")) || {};
+let harFjernFeil = localStorage.getItem("fjernFeilKjopt") === "ja";
+let fjernFeilPa = localStorage.getItem("fjernFeilAv") !== "ja";
+
 let feilPaOrd1 = false;
 let feilPaOrd2 = false;
 let valgtBoks = null;
@@ -503,6 +543,7 @@ let fasit2UtenMellomrom = "";
 function oppdaterMyntVisning() {
     const teller = document.getElementById("mynt-teller");
     if (teller) teller.innerText = "🪙 " + antallMynter;
+    document.getElementById("diamant-teller").innerText = "💎 " + antallDiamanter;
 }
   var myntTrekkTimer = null;
 function visMyntTrekk(belop) {
@@ -535,12 +576,7 @@ function lastInnNiva(nivaIndex) {
 
     var tittel1 = document.getElementById("tittel-1");
     if (tittel1) {
-        var nivaNummer = nivaIndex + 1;
-        if (nivaNummer === 14 || nivaNummer === 28 || nivaNummer === 36 || nivaNummer === 39 || nivaNummer === 44 || nivaNummer === 45) {
-            tittel1.innerText = "Tittel:";
-        } else {
-            tittel1.innerText = "Navn:";
-        }
+        tittel1.innerText = data.tittel1 || "Navn:";
     }
 
     var tittel2 = document.getElementById("tittel-2");
@@ -549,11 +585,7 @@ function lastInnNiva(nivaIndex) {
             tittel2.style.display = "none";
         } else {
             tittel2.style.display = "block";
-            if ((nivaIndex + 1) === 22) {
-                tittel2.innerText = "Verden:";
-            } else {
-                tittel2.innerText = "Identitet:";
-            }
+            tittel2.innerText = data.tittel2 || "Identitet:";
         }
     }
 
@@ -736,6 +768,8 @@ function byggSvarBokser(svarTekst, containerDiv, ordNummer) {
 
     byggSvarBokser(originalSvar1, svarBokser1Div, 1);
     byggSvarBokser(originalSvar2, svarBokser2Div, 2);
+    oppdaterFjernFeilKnapp();
+    oppdaterPiler();
 
     brett.forEach(function(data) {
         var label = document.createElement("label");
@@ -829,6 +863,9 @@ function fjernBokstav(ordNummer, index) {
         }
         brukerList.splice(index, 1, "");
         idMap.splice(index, 1, null);
+        var varFeil = boks.classList.contains("feil");
+        boks.classList.remove("feil");
+        oppdaterFjernFeilKnapp();
         boks.innerText = "";
         boks.classList.remove("fylt");
         boks.classList.add("tom");
@@ -840,6 +877,11 @@ function fjernBokstav(ordNummer, index) {
         
         statusMelding.innerText = "";
         velgAktivBoks(ordNummer, index);
+
+        // Når den siste røde bokstaven er fjernet: hopp til første ledige rute
+        if (varFeil && !document.querySelector(".bokstav-boks.feil")) {
+            finnOgMarkerNesteLedige(1, -1);
+        }
     }
 }
 
@@ -910,6 +952,7 @@ function sjekkBeggeOrd() {
                     boks.style.color = "#0D47A1";
                 } else {
                     altRiktig = false;
+                    boks.classList.add("feil");
                     boks.style.borderColor = "#D32F2F";
                     boks.style.backgroundColor = "#FFEBEE";
                     boks.style.color = "#B71C1C";
@@ -924,6 +967,7 @@ function sjekkBeggeOrd() {
     if (altRiktig) {
         document.getElementById("bokstav-knapper").style.display = "none";
         document.getElementById("hint-bar").style.display = "none";
+        oppdaterFjernFeilKnapp();
         document.getElementById("neste-knapp").style.display = "inline-block";
 
                 if (fullforteNivaer.indexOf(aktivtNiva) === -1) {
@@ -938,6 +982,7 @@ function sjekkBeggeOrd() {
             // Gi 1 XP for uløst oppgave:
             brukerXP += 1;
             localStorage.setItem("lagretXP", brukerXP);
+            oppdaterPiler();
 
             statusMelding.style.color = "#1976D2";
             statusMelding.innerText = "Helt riktig! (+" + opptjenteMynter + " 🪙, +1 XP)";
@@ -945,8 +990,19 @@ function sjekkBeggeOrd() {
             fullforteNivaer.push(aktivtNiva);
             localStorage.setItem("fullforteNivaer", JSON.stringify(fullforteNivaer));
         } else {
+            // Tidligere løst oppgave: 1 diamant, maks én gang per dag
+            var iDag = new Date().toDateString();
             statusMelding.style.color = "#1976D2";
-            statusMelding.innerText = "Helt riktig!";
+            if (diamantDatoer[aktivtNiva] !== iDag) {
+                diamantDatoer[aktivtNiva] = iDag;
+                antallDiamanter += 1;
+                localStorage.setItem("diamantDatoer", JSON.stringify(diamantDatoer));
+                localStorage.setItem("lagredeDiamanter", antallDiamanter);
+                oppdaterMyntVisning();
+                statusMelding.innerText = "Helt riktig! (+1 💎)";
+            } else {
+                statusMelding.innerText = "Helt riktig! (💎 er allerede hentet i dag)";
+            }
         }
 
     } else {
@@ -958,6 +1014,7 @@ function sjekkBeggeOrd() {
         }
         statusMelding.style.color = "#D32F2F";
         statusMelding.innerText = "Noen bokstaver er feil plassert. Trykk på dem for å endre!";
+        oppdaterFjernFeilKnapp();
     }
 }
 
@@ -1003,162 +1060,6 @@ function nesteNiva() {
 }
 
 
-function apneMeny() {
-    var container = document.getElementById("niva-grupper-container");
-    container.innerHTML = "";
-
-    var xpBanner = document.createElement("div");
-    xpBanner.style.fontWeight = "bold";
-    xpBanner.style.fontSize = "17px";
-    xpBanner.style.color = "#1976D2";
-    xpBanner.style.marginBottom = "15px";
-    xpBanner.innerText = "Din XP: " + brukerXP + " ⭐";
-    container.appendChild(xpBanner);
-
-    for (var g = 0; g < grupper.length; g++) {
-        (function(gruppeIndex) {
-            var gruppe = grupper.slice(gruppeIndex, gruppeIndex + 1).pop();
-            var erLaast = brukerXP < gruppe.kreverXP;
-
-            var faktiskSlutt = Math.min(gruppe.slutt, oppgaver.length - 1);
-            var antallIGruppe = (faktiskSlutt >= gruppe.start) ? (faktiskSlutt - gruppe.start + 1) : 0;
-
-            var fullfortAntall = 0;
-            for (var c = gruppe.start; c <= faktiskSlutt; c++) {
-                if (fullforteNivaer.indexOf(c) !== -1) {
-                    fullfortAntall++;
-                }
-            }
-
-            var erHeltFerdig = (antallIGruppe > 0 && fullfortAntall === antallIGruppe);
-
-            var kort = document.createElement("div");
-            kort.className = "gruppe-kort";
-            if (erLaast) { kort.classList.add("gruppe-laast"); }
-            else if (erHeltFerdig) { kort.classList.add("gruppe-ferdig"); }
-
-            var topp = document.createElement("div");
-            topp.className = "gruppe-topp";
-
-            var tittel = document.createElement("span");
-            tittel.innerText = (erLaast ? "🔒 " : (erHeltFerdig ? "✅ " : "")) + gruppe.tittel;
-
-            var status = document.createElement("span");
-            status.style.fontSize = "14px";
-            if (erLaast) {
-                status.innerText = "Krever " + gruppe.kreverXP + " XP";
-            } else {
-                status.innerText = fullfortAntall + " / " + antallIGruppe + " løst";
-            }
-
-            topp.appendChild(tittel);
-            topp.appendChild(status);
-            kort.appendChild(topp);
-
-            if (!erLaast && antallIGruppe > 0) {
-                var bar = document.createElement("div");
-                bar.className = "fremdrift-bar";
-                var fyll = document.createElement("div");
-                fyll.className = "fremdrift-fyll";
-                var prosent = Math.round((fullfortAntall / antallIGruppe) * 100);
-                fyll.style.width = prosent + "%";
-                bar.appendChild(fyll);
-                kort.appendChild(bar);
-
-                kort.onclick = function() {
-                    visGruppeOppgaver(gruppeIndex);
-                };
-            }
-
-            container.appendChild(kort);
-        })(g);
-    }
-    var nullstillBtn = document.createElement("button");
-    nullstillBtn.style.marginTop = "30px";
-    nullstillBtn.style.padding = "10px 16px";
-    nullstillBtn.style.fontSize = "13px";
-    nullstillBtn.style.backgroundColor = "#D32F2F";
-    nullstillBtn.style.color = "white";
-    nullstillBtn.style.border = "none";
-    nullstillBtn.style.borderRadius = "6px";
-    nullstillBtn.style.cursor = "pointer";
-    nullstillBtn.innerText = "🗑️ Nullstill all fremgang";
-    nullstillBtn.onclick = function() {
-        if (confirm("Er du sikker på at du vil slette alle mynter, XP og løste oppgaver?")) {
-            localStorage.removeItem("lagretNiva");
-            localStorage.removeItem("fullforteNivaer");
-            localStorage.removeItem("lagredeMynter");
-            localStorage.removeItem("lagretXP");
-            location.reload();
-        }
-    };
-    container.appendChild(nullstillBtn);
-
-    document.getElementById("niva-meny").style.display = "block";
-}
-
-function visGruppeOppgaver(gruppeIndex) {
-  
-    var container = document.getElementById("niva-grupper-container");
-    container.innerHTML = "";
-
-    var gruppe = grupper.slice(gruppeIndex, gruppeIndex + 1).pop();
-    var faktiskSlutt = Math.min(gruppe.slutt, oppgaver.length - 1);
-
-    var tilbakeBtn = document.createElement("button");
-    tilbakeBtn.className = "tilbake-knapp";
-    tilbakeBtn.innerText = "← Tilbake til nivåer";
-    tilbakeBtn.onclick = function() {
-        apneMeny();
-    };
-    container.appendChild(tilbakeBtn);
-
-    var underTittel = document.createElement("h3");
-    underTittel.style.margin = "5px 0 15px 0";
-    underTittel.innerText = gruppe.tittel;
-    container.appendChild(underTittel);
-
-    var grid = document.createElement("div");
-    grid.className = "gruppe-grid";
-
-    for (var i = gruppe.start; i <= faktiskSlutt; i++) {
-        (function(oppgaveIndex) {
-            var rute = document.createElement("div");
-            rute.className = "niva-rute";
-            var nummerIGruppe = (oppgaveIndex - gruppe.start) + 1;
-            var erLost = fullforteNivaer.indexOf(oppgaveIndex) !== -1;
-
-            if (erLost) {
-                rute.classList.add("fullfort");
-                rute.innerText = nummerIGruppe + " ✓";
-            } else {
-                rute.innerText = nummerIGruppe;
-            }
-
-            if (oppgaveIndex === aktivtNiva) {
-                rute.classList.add("aktiv");
-            }
-
-            rute.onclick = function() {
-                aktivtNiva = oppgaveIndex;
-                localStorage.setItem("lagretNiva", aktivtNiva);
-                document.getElementById("bokstav-knapper").style.display = "grid";
-                document.getElementById("hint-bar").style.display = "flex";
-                lukkMeny();
-                lastInnNiva(aktivtNiva);
-            };
-            grid.appendChild(rute);
-        })(i);
-    }
-
-    container.appendChild(grid);
-}
-
-
-
-function lukkMeny() {
-    document.getElementById("niva-meny").style.display = "none";
-}
 function brukBombeHint() {
     var statusMelding = document.getElementById("status-melding");
     if (statusMelding.innerText.indexOf("Helt riktig") === 0) { return; }
@@ -1277,8 +1178,8 @@ function brukLyspareHint() {
     }
 
     var utvalg = prioriterteRuter.length > 0 ? prioriterteRuter : muligeRuter;
-    var valgtRute = utvalg.slice(Math.floor(Math.random() * utvalg.length), Math.floor(Math.random() * utvalg.length) + 1).pop();
-    if (!valgtRute) { valgtRute = utvalg.slice(0, 1).pop(); }
+    var tall = Math.floor(Math.random() * utvalg.length);
+    var valgtRute = utvalg.slice(tall, tall + 1).pop();
 
     var targetOrd = valgtRute.ord;
     var targetIdx = valgtRute.idx;
@@ -1377,6 +1278,12 @@ function apneMeny() {
     xpBanner.innerText = "Din XP: " + brukerXP + " ⭐";
     container.appendChild(xpBanner);
 
+    var butikkBtn = document.createElement("button");
+    butikkBtn.className = "tilbake-knapp";
+    butikkBtn.innerText = "🛒 Butikk";
+    butikkBtn.onclick = function() { visButikk(""); };
+    container.appendChild(butikkBtn);
+
     for (var g = 0; g < grupper.length; g++) {
         (function(gruppeIndex) {
             var gruppe = grupper.slice(gruppeIndex, gruppeIndex + 1).pop();
@@ -1384,6 +1291,7 @@ function apneMeny() {
 
             var faktiskSlutt = Math.min(gruppe.slutt, oppgaver.length - 1);
             var antallIGruppe = (faktiskSlutt >= gruppe.start) ? (faktiskSlutt - gruppe.start + 1) : 0;
+            if (antallIGruppe === 0) { return; } // Grupper uten oppgaver vises ikke
 
             var fullfortAntall = 0;
             for (var c = gruppe.start; c <= faktiskSlutt; c++) {
@@ -1452,9 +1360,21 @@ function apneMeny() {
             localStorage.removeItem("fullforteNivaer");
             localStorage.removeItem("lagredeMynter");
             localStorage.removeItem("lagretXP");
+            localStorage.removeItem("lagredeDiamanter");
+            localStorage.removeItem("diamantDatoer");
+            localStorage.removeItem("fjernFeilKjopt");
+            localStorage.removeItem("fjernFeilAv");
             location.reload();
         }
     };
+    nullstillBtn.style.display = "none";
+    var innstillinger = document.createElement("div");
+    innstillinger.innerText = "⚙️ Innstillinger";
+    innstillinger.style.cssText = "margin-top:40px; font-size:13px; color:#757575; cursor:pointer;";
+    innstillinger.onclick = function() {
+        nullstillBtn.style.display = nullstillBtn.style.display === "none" ? "inline-block" : "none";
+    };
+    container.appendChild(innstillinger);
     container.appendChild(nullstillBtn);
 
     document.getElementById("niva-meny").style.display = "block";
@@ -1530,6 +1450,108 @@ function lukkForstorretBilde() {
     document.getElementById("bilde-overlay").style.display = "none";
 }
 
+function visButikk(melding) {
+    var container = document.getElementById("niva-grupper-container");
+    container.innerHTML = "";
+
+    function lagElement(type, tekst, klasse) {
+        var el = document.createElement(type);
+        el.innerText = tekst;
+        if (klasse) { el.className = klasse; }
+        container.appendChild(el);
+        return el;
+    }
+
+    lagElement("button", "← Tilbake til nivåer", "tilbake-knapp").onclick = apneMeny;
+    lagElement("h3", "🛒 Butikk");
+    lagElement("p", "🪙 " + antallMynter + "     💎 " + antallDiamanter);
+    lagElement("p", melding, "laast-melding");
+
+    function lagVare(tekst, pris, kjopt, kjop) {
+        var kort = lagElement("div", tekst + " – " + (kjopt ? "Kjøpt ✅" : pris + " 💎"), "gruppe-kort");
+        if (kjopt) { return; }
+        kort.onclick = function() {
+            if (antallDiamanter < pris) {
+                visButikk("Du trenger " + pris + " 💎 for dette.");
+                return;
+            }
+            antallDiamanter -= pris;
+            kjop();
+            localStorage.setItem("lagredeDiamanter", antallDiamanter);
+            localStorage.setItem("lagredeMynter", antallMynter);
+            oppdaterMyntVisning();
+            visButikk("Kjøpet er gjennomført!");
+        };
+    }
+
+    lagVare("1 🪙", 4, false, function() { antallMynter += 1; });
+    lagVare("6 🪙", 22, false, function() { antallMynter += 6; });
+    if (harFjernFeil) {
+        var bryter = lagElement("div", "🧹 Fjern alle feil: " + (fjernFeilPa ? "På ✅ (trykk for å skru av)" : "Av (trykk for å skru på)"), "gruppe-kort");
+        bryter.onclick = function() {
+            fjernFeilPa = !fjernFeilPa;
+            localStorage.setItem("fjernFeilAv", fjernFeilPa ? "nei" : "ja");
+            oppdaterFjernFeilKnapp();
+            visButikk("");
+        };
+    } else {
+        lagVare("🧹 Fjern alle feil (engangskjøp)", 18, false, function() {
+            harFjernFeil = true;
+            localStorage.setItem("fjernFeilKjopt", "ja");
+            oppdaterFjernFeilKnapp();
+        });
+    }
+}
+
+function oppdaterFjernFeilKnapp() {
+    var vis = harFjernFeil && fjernFeilPa && document.querySelector(".bokstav-boks.feil");
+    document.getElementById("fjern-feil-knapp").style.display = vis ? "block" : "none";
+}
+
+function manglendeXPFor(index) {
+    for (var g = 0; g < grupper.length; g++) {
+        if (index >= grupper[g].start && index <= grupper[g].slutt) {
+            return Math.max(0, grupper[g].kreverXP - brukerXP);
+        }
+    }
+    return 0;
+}
+
+function oppdaterPiler() {
+    var hoyre = document.getElementById("pil-hoyre");
+    document.getElementById("pil-venstre").style.visibility = aktivtNiva > 0 ? "visible" : "hidden";
+    hoyre.style.visibility = aktivtNiva < oppgaver.length - 1 ? "visible" : "hidden";
+    hoyre.classList.toggle("laast", manglendeXPFor(aktivtNiva + 1) > 0);
+}
+
+function blaTil(index) {
+    if (index < 0 || index >= oppgaver.length) { return; }
+    var mangler = manglendeXPFor(index);
+    if (mangler > 0) {
+        alert("🔒 Neste nivågruppe er låst! Du mangler " + mangler + " XP.");
+        return;
+    }
+    aktivtNiva = index;
+    localStorage.setItem("lagretNiva", aktivtNiva);
+    document.getElementById("bokstav-knapper").style.display = "grid";
+    lastInnNiva(aktivtNiva);
+}
+
+function fjernAlleFeil() {
+    var feil = document.querySelectorAll(".bokstav-boks.feil");
+    if (feil.length === 0) {
+        var statusMelding = document.getElementById("status-melding");
+        statusMelding.style.color = "#FF9800";
+        statusMelding.innerText = "Ingen feil bokstaver å fjerne.";
+        return;
+    }
+    feil.forEach(function(boks) {
+        var deler = boks.id.match(/svar(\d)-boks-(\d+)/);
+        fjernBokstav(Number(deler[1]), Number(deler[2]));
+    });
+}
+
+oppdaterMyntVisning();
 lastInnNiva(aktivtNiva);
 </script>
 </body>
